@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fff9ee">
+  <meta name="description" content="Undi nama dengan balapan bebek kartun yang seru.">
+  <title>Bebek Random — Siapa yang jadi juara?</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Bebek Random, beranda"><span aria-hidden="true">🐤</span> bebek<span>random</span><i>.</i></a>
+    <span class="top-note">PENGUNDI NAMA PALING GEMAS <span aria-hidden="true">✦</span></span>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div class="eyebrow"><span class="live-dot"></span> SIAP, SEDIA, KWEK!</div>
+      <h1>Siapa yang jadi <span>juara?</span></h1>
+      <p>Masukkan nama teman-temanmu, lalu biarkan para bebek berlomba menentukan pemenangnya!</p>
+    </section>
+
+    <div class="layout">
+      <section class="card setup" aria-labelledby="setup-title">
+        <div class="section-title"><span class="icon-box peach" aria-hidden="true">✎</span><div><h2 id="setup-title">Siapkan lomba</h2><p>Isi daftar peserta dulu, ya!</p></div></div>
+        <label for="names">Nama peserta <span class="muted">/ satu nama per baris</span></label>
+        <textarea id="names" rows="9" maxlength="5000" placeholder="Contoh:&#10;Budi&#10;Siti&#10;Andi" spellcheck="false"></textarea>
+        <div class="under-input"><span id="count">0 / 50 peserta</span><button type="button" class="text-button" id="clear">Hapus semua</button></div>
+        <p id="validation" class="message" role="status" aria-live="polite"></p>
+        <div class="divider"></div>
+        <label for="duration">Durasi balapan</label>
+        <select id="duration">
+          <option value="10">10 detik — Kilat!</option>
+          <option value="20" selected>20 detik — Santai</option>
+          <option value="30">30 detik — Seru</option>
+          <option value="60">60 detik — Maraton</option>
+        </select>
+        <div class="audio-controls">
+          <label class="sound-toggle"><input id="sound" type="checkbox" checked> <span>Suara bebek</span></label>
+          <label for="volume" class="volume-label">Volume <input id="volume" type="range" min="0" max="100" value="35"></label>
+        </div>
+        <label class="sound-toggle motion-toggle"><input id="reduce-motion" type="checkbox"> <span>Lewati animasi</span></label>
+        <button type="button" id="start" class="primary"><span aria-hidden="true">▶</span> Mulai balapan <span aria-hidden="true">→</span></button>
+        <p class="privacy"><span aria-hidden="true">✿</span> Daftar tersimpan di browser ini saja.</p>
+      </section>
+
+      <section class="card race-card" aria-labelledby="race-title">
+        <div class="race-header">
+          <div class="section-title"><span class="icon-box yellow" aria-hidden="true">⚑</span><div><h2 id="race-title">Arena balap</h2><p id="race-subtitle">Para bebek siap beraksi!</p></div></div>
+          <span id="race-badge" class="badge">MENUNGGU</span>
+        </div>
+        <div id="arena" class="arena">
+          <div id="empty" class="empty">
+            <div class="empty-ducks" aria-hidden="true"><span>🐤</span><span>🐥</span><span>🐤</span></div>
+            <h3>Belum ada bebek di sini</h3>
+            <p>Tambahkan nama peserta dan mulai balapan untuk melihat keseruannya.</p>
+          </div>
+          <div id="track" class="track" hidden aria-label="Lintasan balapan"></div>
+        </div>
+        <div class="race-footer"><span><span aria-hidden="true">✦</span> Setiap bebek punya kesempatan yang sama</span><button id="skip" class="text-button" type="button" hidden>Lewati balapan →</button></div>
+        <div id="results" class="results" hidden aria-live="polite">
+          <div class="result-head"><div><span class="result-kicker">BALAPAN SELESAI!</span><h2>Ini dia para juaranya <span aria-hidden="true">🎉</span></h2></div><button id="copy" class="copy-button" type="button">Salin hasil</button></div>
+          <ol id="ranking"></ol>
+          <p id="copy-status" class="message" role="status"></p>
+        </div>
+      </section>
+    </div>
+  </main>
+  <footer>Dibuat untuk momen memilih yang lebih menyenangkan. <span aria-hidden="true">♡</span></footer>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

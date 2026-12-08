@@ -34,6 +34,10 @@ export function finishTime(rank, total, duration) {
   return duration * (0.8 + 0.2 * rank / (total - 1));
 }
 
+export function voiceFor(index) {
+  return { sample: index % 2, rate: 0.88 + Math.floor(index / 2) * 0.01 };
+}
+
 export function progressAt(elapsed, finish, phase) {
   const t = Math.min(1, Math.max(0, elapsed / finish));
   if (t === 1) return 1;

@@ -1,4 +1,4 @@
-import { parseNames, shuffle, finishTime, progressAt, pondY } from './core.js';
+import { parseNames, shuffle, finishTime, progressAt, pondY, voiceFor } from './core.js';
 
 const $ = (id) => document.getElementById(id);
 const namesInput = $('names');
@@ -13,7 +13,7 @@ const storageKey = 'bebek-random-settings-v1';
 const colors = ['#ffd66f', '#ffbc91', '#f4df87', '#d2eaa7', '#f6c6d2', '#b6e3dc', '#d7c8f2', '#ffdbac'];
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let audio;
-let audioBuffer;
+let audioBuffers;
 let audioLoading;
 let masterGain;
 const playingSounds = new Set();
@@ -75,7 +75,7 @@ function makeRunner(name, index) {
   label.title = name;
   runner.append(duck, label);
   track.append(runner);
-  return { runner, duck, name, index, phase: Math.random() * Math.PI * 2, previous: 0 };
+  return { runner, duck, name, index, voice: voiceFor(index), phase: Math.random() * Math.PI * 2, previous: 0 };
 }
 
 function setRunning(running) {
@@ -99,12 +99,13 @@ async function prepareAudio() {
     }
     masterGain.gain.value = soundInput.checked ? Number(volumeInput.value) / 100 : 0;
     if (audio.state !== 'running') await audio.resume();
-    if (!audioBuffer) {
-      audioLoading ||= fetch('./assets/duck-quack.wav').then((response) => {
+    if (!audioBuffers) {
+      audioLoading ||= Promise.all(['./assets/duck-mari.wav', './assets/duck-mikes.wav'].map(async (url) => {
+        const response = await fetch(url);
         if (!response.ok) throw new Error('Berkas suara tidak dapat dimuat.');
-        return response.arrayBuffer();
-      }).then((bytes) => audio.decodeAudioData(bytes));
-      audioBuffer = await audioLoading;
+        return audio.decodeAudioData(await response.arrayBuffer());
+      }));
+      audioBuffers = await audioLoading;
     }
   } catch {
     audioLoading = null;
@@ -112,15 +113,24 @@ async function prepareAudio() {
   }
 }
 
-function quack(index, speed) {
-  if (!audioBuffer || !audio || audio.state !== 'running' || !soundInput.checked || !Number(volumeInput.value) || playingSounds.size >= 2) return;
+function quack(voice, speed) {
+  if (!audioBuffers || !audio || audio.state !== 'running' || !soundInput.checked || !Number(volumeInput.value) || playingSounds.size >= 2) return;
   const source = audio.createBufferSource();
-  source.buffer = audioBuffer;
-  source.playbackRate.value = Math.max(0.75, Math.min(1.45, 0.85 + (index % 7) * 0.06 + (speed - 1) * 0.1));
+  source.buffer = audioBuffers[voice.sample];
+  source.playbackRate.value = voice.rate * Math.max(0.96, Math.min(1.04, 1 + (speed - 1) * 0.02));
   source.connect(masterGain);
   playingSounds.add(source);
   source.onended = () => { playingSounds.delete(source); source.disconnect(); };
   source.start();
+}
+
+function announceWinner() {
+  if (!race || race.winnerAnnounced) return;
+  race.winnerAnnounced = true;
+  const winner = race.runners.find((runner) => runner.name === ranking[0]);
+  winner.runner.classList.add('champion');
+  $('winner-name').textContent = winner.name;
+  $('winner').hidden = false;
 }
 
 function updatePositions(elapsed) {
@@ -142,6 +152,7 @@ function finishRace() {
   if (!race) return;
   cancelAnimationFrame(race.frame);
   updatePositions(race.duration);
+  announceWinner();
   for (const source of playingSounds) source.stop();
   race = null;
   setRunning(false);
@@ -165,6 +176,7 @@ function tick(now) {
   if (!race) return;
   const elapsed = Math.min((now - race.started) / 1000, race.duration);
   updatePositions(elapsed);
+  if (elapsed >= race.winnerFinish) announceWinner();
   if (elapsed >= race.duration) {
     finishRace();
     return;
@@ -173,8 +185,8 @@ function tick(now) {
   if (active.length && now >= race.nextSound) {
     const runner = active[race.soundIndex++ % active.length];
     const speed = Math.max(0.3, (progressAt(Math.min(elapsed + 0.1, runner.finish), runner.finish, runner.phase) - runner.previous) * 10 * race.duration);
-    quack(runner.index, speed);
-    race.nextSound = now + Math.max(350, Math.min(1100, 750 / speed));
+    quack(runner.voice, speed);
+    race.nextSound = now + Math.max(200, Math.min(900, (race.runners.length > 10 ? 350 : 750) / speed));
   }
   race.frame = requestAnimationFrame(tick);
 }
@@ -193,6 +205,10 @@ function startRace() {
   $('empty').hidden = true;
   track.hidden = false;
   results.hidden = true;
+  $('winner').hidden = true;
+  $('winner-name').textContent = '';
+  track.classList.toggle('no-motion', motionInput.checked || prefersReducedMotion.matches);
+  $('winner').classList.toggle('no-motion', motionInput.checked || prefersReducedMotion.matches);
   $('copy-status').textContent = '';
   const duration = Number(durationInput.value);
   const runners = parsed.names.map((name, index) => {
@@ -200,7 +216,7 @@ function startRace() {
     runner.finish = finishTime(ranking.indexOf(name), ranking.length, duration);
     return runner;
   });
-  race = { runners, duration, started: performance.now(), nextSound: 0, soundIndex: 0, frame: 0 };
+  race = { runners, duration, winnerFinish: finishTime(0, ranking.length, duration), winnerAnnounced: false, started: performance.now(), nextSound: 0, soundIndex: 0, frame: 0 };
   setRunning(true);
   $('race-subtitle').textContent = `${runners.length} bebek menuju garis finis`;
   updatePositions(0);
@@ -229,6 +245,12 @@ $('copy').addEventListener('click', async () => {
     $('copy-status').textContent = 'Gagal menyalin. Pilih dan salin hasil secara manual.';
   }
 });
-prefersReducedMotion.addEventListener('change', (event) => { if (event.matches && race) finishRace(); });
+prefersReducedMotion.addEventListener('change', (event) => {
+  if (event.matches && race) {
+    track.classList.add('no-motion');
+    $('winner').classList.add('no-motion');
+    finishRace();
+  }
+});
 readSettings();
 updateCount();

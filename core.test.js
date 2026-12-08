@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseNames, randomBelow, shuffle, finishTime, progressAt, pondY } from './core.js';
+import { parseNames, randomBelow, shuffle, finishTime, progressAt, pondY, voiceFor } from './core.js';
 
 test('validates participant count and duplicate names', () => {
   assert.match(parseNames('Satu').error, /setidaknya 2/);
@@ -9,6 +9,12 @@ test('validates participant count and duplicate names', () => {
   assert.match(parseNames('Éka\nE\u0301KA').error, /lebih dari sekali/);
   assert.deepEqual(parseNames('  Siti \r\n\n Budi  ').names, ['Siti', 'Budi']);
   assert.equal(parseNames(Array.from({ length: 50 }, (_, i) => `Nama ${i}`).join('\n')).error, '');
+});
+
+test('each of 50 ducks has a distinct sound profile within a natural playback range', () => {
+  const voices = Array.from({ length: 50 }, (_, index) => voiceFor(index));
+  assert.equal(new Set(voices.map(({ sample, rate }) => `${sample}:${rate}`)).size, 50);
+  assert.ok(voices.every(({ sample, rate }) => sample >= 0 && sample < 2 && rate >= 0.88 && rate <= 1.12));
 });
 
 test('rejection sampling discards biased random values and reports unavailable crypto', () => {

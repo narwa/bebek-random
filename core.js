@@ -34,9 +34,17 @@ export function finishTime(rank, total, duration) {
   return duration * (0.8 + 0.2 * rank / (total - 1));
 }
 
-export function progressAt(elapsed, finish, index) {
+export function progressAt(elapsed, finish, phase) {
   const t = Math.min(1, Math.max(0, elapsed / finish));
   if (t === 1) return 1;
-  // The oscillation changes speed while retaining forward motion and exact finish order.
-  return Math.max(0, Math.min(0.999, t + 0.025 * (Math.sin(t * Math.PI * 4 + index) - Math.sin(index)) * Math.sin(Math.PI * t)));
+  // Keep the beak short of the finish until its predetermined finish time.
+  return Math.max(0, Math.min(0.999, t + 0.12 * Math.sin(t * Math.PI * 2 + phase) * Math.sin(Math.PI * t)));
+}
+
+export function pondY(index, total, elapsed, phase) {
+  const rows = Math.min(total, 8);
+  const row = index % rows;
+  const center = (row + 0.5) / rows;
+  const drift = Math.sin(elapsed * 0.8 + phase) * Math.min(0.035, 0.3 / rows);
+  return Math.max(0, Math.min(1, center + drift));
 }

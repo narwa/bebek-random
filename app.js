@@ -1,4 +1,4 @@
-import { parseNames, shuffle, finishTime, progressAt } from './core.js';
+import { parseNames, shuffle, finishTime, progressAt, pondY } from './core.js';
 
 const $ = (id) => document.getElementById(id);
 const namesInput = $('names');
@@ -13,6 +13,10 @@ const storageKey = 'bebek-random-settings-v1';
 const colors = ['#ffd66f', '#ffbc91', '#f4df87', '#d2eaa7', '#f6c6d2', '#b6e3dc', '#d7c8f2', '#ffdbac'];
 const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let audio;
+let audioBuffer;
+let audioLoading;
+let masterGain;
+const playingSounds = new Set();
 let race = null;
 let ranking = [];
 let storageWarning = '';
@@ -54,11 +58,9 @@ function updateCount() {
 }
 
 function makeRunner(name, index) {
-  const lane = document.createElement('div');
-  lane.className = 'lane';
   const runner = document.createElement('div');
   runner.className = 'runner';
-  runner.style.setProperty('--duck', colors[index % colors.length]);
+  runner.style.setProperty('--duck', colors[(index + Math.floor(index / 8)) % colors.length]);
   const duck = document.createElement('span');
   duck.className = 'duck';
   duck.setAttribute('aria-hidden', 'true');
@@ -72,9 +74,8 @@ function makeRunner(name, index) {
   label.textContent = name;
   label.title = name;
   runner.append(duck, label);
-  lane.append(runner);
-  track.append(lane);
-  return { lane, runner, duck, name, index, previous: 0 };
+  track.append(runner);
+  return { runner, duck, name, index, phase: Math.random() * Math.PI * 2, previous: 0 };
 }
 
 function setRunning(running) {
@@ -92,57 +93,45 @@ async function prepareAudio() {
   }
   try {
     audio ||= new AudioContext();
+    if (!masterGain) {
+      masterGain = audio.createGain();
+      masterGain.connect(audio.destination);
+    }
+    masterGain.gain.value = soundInput.checked ? Number(volumeInput.value) / 100 : 0;
     if (audio.state !== 'running') await audio.resume();
+    if (!audioBuffer) {
+      audioLoading ||= fetch('./assets/duck-quack.wav').then((response) => {
+        if (!response.ok) throw new Error('Berkas suara tidak dapat dimuat.');
+        return response.arrayBuffer();
+      }).then((bytes) => audio.decodeAudioData(bytes));
+      audioBuffer = await audioLoading;
+    }
   } catch {
-    showValidation('Audio tidak dapat diputar. Periksa izin suara browser.');
+    audioLoading = null;
+    showValidation('Suara bebek tidak dapat dimuat atau diputar. Balapan tetap berjalan.');
   }
 }
 
 function quack(index, speed) {
-  if (!audio || audio.state !== 'running' || !soundInput.checked || !Number(volumeInput.value)) return;
-  const now = audio.currentTime;
-  const oscillator = audio.createOscillator();
-  const filter = audio.createBiquadFilter();
-  const gain = audio.createGain();
-  oscillator.type = 'sawtooth';
-  const pitch = 210 + (index % 8) * 25 + Math.min(speed, 2) * 35;
-  oscillator.frequency.setValueAtTime(pitch, now);
-  oscillator.frequency.exponentialRampToValueAtTime(pitch * 0.72, now + 0.12);
-  filter.type = 'bandpass';
-  filter.frequency.value = 950 + (index % 5) * 100;
-  filter.Q.value = 1.5;
-  const level = Number(volumeInput.value) / 100 * 0.035;
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(level, now + 0.02);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.14);
-  oscillator.connect(filter).connect(gain).connect(audio.destination);
-  oscillator.start(now);
-  oscillator.stop(now + 0.15);
-  oscillator.onended = () => { oscillator.disconnect(); filter.disconnect(); gain.disconnect(); };
-}
-
-function step() {
-  if (!audio || audio.state !== 'running' || !soundInput.checked || !Number(volumeInput.value)) return;
-  const now = audio.currentTime;
-  const oscillator = audio.createOscillator();
-  const gain = audio.createGain();
-  oscillator.type = 'sine';
-  oscillator.frequency.setValueAtTime(190, now);
-  oscillator.frequency.exponentialRampToValueAtTime(65, now + 0.06);
-  gain.gain.setValueAtTime(Number(volumeInput.value) / 100 * 0.035, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
-  oscillator.connect(gain).connect(audio.destination);
-  oscillator.start(now);
-  oscillator.stop(now + 0.08);
-  oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+  if (!audioBuffer || !audio || audio.state !== 'running' || !soundInput.checked || !Number(volumeInput.value) || playingSounds.size >= 2) return;
+  const source = audio.createBufferSource();
+  source.buffer = audioBuffer;
+  source.playbackRate.value = Math.max(0.75, Math.min(1.45, 0.85 + (index % 7) * 0.06 + (speed - 1) * 0.1));
+  source.connect(masterGain);
+  playingSounds.add(source);
+  source.onended = () => { playingSounds.delete(source); source.disconnect(); };
+  source.start();
 }
 
 function updatePositions(elapsed) {
-  const width = Math.max(0, track.querySelector('.lane').clientWidth - 74);
+  const width = Math.max(0, track.clientWidth - 75);
+  const height = Math.max(0, track.clientHeight - 70);
   for (const item of race.runners) {
-    const progress = progressAt(elapsed, item.finish, item.index);
-    item.runner.style.transform = `translateX(${progress * width}px)`;
-    item.lane.classList.toggle('finished', progress === 1);
+    const progress = progressAt(elapsed, item.finish, item.phase);
+    const y = pondY(item.index, race.runners.length, elapsed, item.phase) * height;
+    item.runner.style.transform = `translate(${progress * width}px, ${y}px)`;
+    item.runner.style.zIndex = String(Math.round(y) + 1);
+    item.runner.classList.toggle('finished', progress === 1);
     const delta = Math.max(0, progress - item.previous);
     item.duck.style.setProperty('--waddle', `${Math.max(0.15, Math.min(0.5, 0.5 - delta * 8))}s`);
     item.previous = progress;
@@ -153,6 +142,7 @@ function finishRace() {
   if (!race) return;
   cancelAnimationFrame(race.frame);
   updatePositions(race.duration);
+  for (const source of playingSounds) source.stop();
   race = null;
   setRunning(false);
   $('race-subtitle').textContent = 'Semua bebek sudah sampai!';
@@ -182,13 +172,9 @@ function tick(now) {
   const active = race.runners.filter((item) => elapsed < item.finish);
   if (active.length && now >= race.nextSound) {
     const runner = active[race.soundIndex++ % active.length];
-    const speed = Math.max(0.3, (progressAt(Math.min(elapsed + 0.1, runner.finish), runner.finish, runner.index) - runner.previous) * 10 * race.duration);
-    step();
-    if (now >= race.nextQuack) {
-      quack(runner.index, speed);
-      race.nextQuack = now + 1800;
-    }
-    race.nextSound = now + Math.max(160, Math.min(800, 450 / speed));
+    const speed = Math.max(0.3, (progressAt(Math.min(elapsed + 0.1, runner.finish), runner.finish, runner.phase) - runner.previous) * 10 * race.duration);
+    quack(runner.index, speed);
+    race.nextSound = now + Math.max(350, Math.min(1100, 750 / speed));
   }
   race.frame = requestAnimationFrame(tick);
 }
@@ -203,7 +189,7 @@ function startRace() {
     return;
   }
   saveSettings();
-  track.replaceChildren();
+  track.querySelectorAll('.runner').forEach((runner) => runner.remove());
   $('empty').hidden = true;
   track.hidden = false;
   results.hidden = true;
@@ -214,9 +200,10 @@ function startRace() {
     runner.finish = finishTime(ranking.indexOf(name), ranking.length, duration);
     return runner;
   });
-  race = { runners, duration, started: performance.now(), nextSound: 0, nextQuack: 0, soundIndex: 0, frame: 0 };
+  race = { runners, duration, started: performance.now(), nextSound: 0, soundIndex: 0, frame: 0 };
   setRunning(true);
   $('race-subtitle').textContent = `${runners.length} bebek menuju garis finis`;
+  updatePositions(0);
   if (motionInput.checked || prefersReducedMotion.matches) {
     finishRace();
   } else {
@@ -226,7 +213,10 @@ function startRace() {
 }
 
 for (const input of [namesInput, durationInput, soundInput, volumeInput, motionInput]) input.addEventListener('input', saveSettings);
-for (const input of [soundInput, volumeInput]) input.addEventListener('input', () => { if (race) void prepareAudio(); });
+for (const input of [soundInput, volumeInput]) input.addEventListener('input', () => {
+  if (masterGain) masterGain.gain.value = soundInput.checked ? Number(volumeInput.value) / 100 : 0;
+  if (race && soundInput.checked && Number(volumeInput.value)) void prepareAudio();
+});
 $('clear').addEventListener('click', () => { namesInput.value = ''; saveSettings(); namesInput.focus(); });
 $('start').addEventListener('click', startRace);
 $('skip').addEventListener('click', finishRace);

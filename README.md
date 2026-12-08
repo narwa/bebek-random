@@ -8,7 +8,9 @@ Jalankan server statis di direktori proyek, misalnya `python3 -m http.server 800
 
 Masukkan 2–50 nama, satu per baris. Nama yang sama setelah spasi di awal/akhir dihapus dan huruf disamakan tidak diperbolehkan. Durasi berlaku untuk seluruh balapan. Hasil diacak sebelum animasi; posisi dan suara tidak memengaruhi hasil.
 
-Suara bebek adalah efek sintetis, bukan rekaman bebek asli. Suara aktif setelah tombol mulai ditekan; gunakan kontrol suara untuk mengatur volume atau mematikannya. Pengaturan sistem untuk mengurangi gerakan akan melewati animasi. Daftar dan pengaturan disimpan di browser perangkat yang digunakan, jika penyimpanan tersedia.
+Suara bebek menggunakan rekaman kartun dengan variasi nada dan tempo, bukan suara individual yang direkam untuk tiap peserta. Suara aktif setelah tombol mulai ditekan; gunakan kontrol suara untuk mengatur volume atau mematikannya. Pengaturan sistem untuk mengurangi gerakan akan melewati animasi. Daftar dan pengaturan disimpan di browser perangkat yang digunakan, jika penyimpanan tersedia.
+
+Suara `assets/duck-quack.wav` berasal dari [Cartoon - Duck Quack oleh Breviceps](https://freesound.org/people/Breviceps/sounds/445960/), lisensi [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Berkas yang disertakan merupakan versi yang diproses oleh [Galinha-Guardia](https://github.com/lfalbaneze/Galinha-Guardia/blob/main/scripts/prepare-animal-audio-v3.py).
 
 ## Deploy
 

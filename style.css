@@ -54,7 +54,7 @@ input[type="range"] { width: 70px; }
 .race-card { padding: 25px; }
 .race-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
 .badge { border-radius: 20px; background: #f1f5ea; color: #8fa184; padding: 7px 10px; font-size: 9px; font-weight: 700; letter-spacing: .8px; white-space: nowrap; }
-.arena { background: #f4f9ed; border: 1px solid #e7f0dd; border-radius: 14px; min-height: 390px; overflow: auto; max-height: 580px; }
+.arena { background: #e9f8ef; border: 1px solid #d5efdc; border-radius: 14px; min-height: 390px; overflow: hidden; }
 .empty { min-height: 390px; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 28px; }
 .empty-ducks { display: flex; align-items: end; gap: 3px; margin-bottom: 19px; filter: drop-shadow(0 6px 0 #e2ecd8); }
 .empty-ducks span { font-size: 42px; transform: rotate(-12deg); }
@@ -62,11 +62,14 @@ input[type="range"] { width: 70px; }
 .empty-ducks span:nth-child(3) { transform: rotate(12deg) scaleX(-1); }
 .empty h3 { color: #6d8b67; font-size: 17px; font-weight: 900; }
 .empty p { max-width: 260px; margin-top: 8px; color: #a4b49e; font-size: 12px; line-height: 1.7; }
-.track { padding: 12px 0; overflow: hidden; }
-.lane { position: relative; height: 69px; border-bottom: 1px dashed #dbead1; margin: 0 16px; }
-.lane:last-child { border-bottom: 0; }
-.lane::after { position: absolute; content: ""; top: 0; bottom: 0; right: 12px; width: 8px; background: repeating-conic-gradient(#90a587 0% 25%, #f9fcf6 0% 50%) 0 0 / 8px 8px; opacity: .65; }
-.runner { position: absolute; top: 2px; left: 0; width: 64px; z-index: 1; text-align: center; will-change: transform; }
+.track { position: relative; height: 390px; overflow: hidden; border: 9px solid #a7d89c; border-radius: 13px; background-color: #9cddd9; background-image: radial-gradient(ellipse at 18% 25%, #d2f3e788 0 2%, transparent 2.5%), radial-gradient(ellipse at 72% 68%, #d2f3e788 0 3%, transparent 3.5%), repeating-linear-gradient(165deg, transparent 0 44px, #d6f7ec55 45px 47px, transparent 48px 80px); }
+.track::before, .track::after { position: absolute; z-index: 1; color: #63ad72; font-size: 30px; opacity: .75; pointer-events: none; }
+.track::before { content: "✿"; top: 10px; left: 12%; }
+.track::after { content: "❀"; bottom: 10px; left: 65%; }
+.finish-line { position: absolute; right: 21px; top: 0; bottom: 0; width: 7px; background: repeating-conic-gradient(#53756f 0% 25%, #fffef5 0% 50%) 0 0 / 10px 10px; opacity: .75; }
+.finish-line span { position: absolute; top: 4px; right: -15px; color: #466f68; background: #fffef5; border-radius: 4px; padding: 3px; font-size: 8px; font-weight: 800; }
+.runner { position: absolute; top: 0; left: 0; width: 64px; text-align: center; will-change: transform; }
+.runner::before { content: ""; position: absolute; width: 52px; height: 14px; top: 25px; left: 6px; border: 2px solid #e7fff9aa; border-radius: 50%; }
 .duck { position: relative; display: block; width: 44px; height: 38px; margin: 0 auto; transform-origin: center bottom; animation: waddle var(--waddle, .35s) ease-in-out infinite alternate; }
 .duck::before { content: ""; position: absolute; width: 35px; height: 25px; left: 3px; bottom: 3px; border-radius: 45% 45% 50% 50%; background: var(--duck); box-shadow: inset 0 -4px 0 #0000000c; }
 .duck::after { content: ""; position: absolute; width: 20px; height: 20px; right: 4px; top: 0; border-radius: 50%; background: var(--duck); }
@@ -74,7 +77,7 @@ input[type="range"] { width: 70px; }
 .beak { position: absolute; right: 0; top: 12px; width: 10px; height: 6px; border-radius: 2px 6px 6px 2px; background: #ed993e; z-index: 2; }
 .wing { position: absolute; left: 9px; top: 17px; width: 17px; height: 10px; border-radius: 4px 4px 12px 12px; background: #ffffff55; z-index: 2; }
 .foot { position: absolute; left: 13px; bottom: 0; width: 10px; height: 4px; background: #e99940; border-radius: 5px; box-shadow: 11px 0 #e99940; }
-.runner-name { display: block; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #61745e; font-size: 10px; font-weight: 700; }
+.runner-name { position: relative; display: inline-block; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #416155; background: #fffff2df; border-radius: 8px; padding: 1px 5px; font-size: 10px; font-weight: 700; }
 .finished .duck { animation: none; }
 @keyframes waddle { from { transform: rotate(-5deg) translateY(0); } to { transform: rotate(5deg) translateY(-3px); } }
 .race-footer { display: flex; justify-content: space-between; gap: 10px; margin-top: 15px; color: #a4ada1; font-size: 11px; }
@@ -90,5 +93,5 @@ li:first-child { background: #fff8e4; border-radius: 9px; font-weight: 700; }
 .rank-number { flex: none; width: 28px; color: #c98d42; font-weight: 700; }
 footer { text-align: center; color: #b7bdb0; font-size: 11px; padding: 0 20px 30px; }
 footer span { color: #e9aa81; }
-@media (max-width: 760px) { .topbar { padding: 0 20px; height: 64px; } .top-note { display: none; } main { padding: 35px 16px 55px; } .layout { grid-template-columns: 1fr; } .setup, .race-card { padding: 20px; } .arena, .empty { min-height: 300px; } }
+@media (max-width: 760px) { .topbar { padding: 0 20px; height: 64px; } .top-note { display: none; } main { padding: 35px 16px 55px; } .layout { grid-template-columns: 1fr; } .setup, .race-card { padding: 20px; } .arena, .empty { min-height: 340px; } .track { height: 340px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; } }

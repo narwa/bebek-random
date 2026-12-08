@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseNames, randomBelow, shuffle, finishTime, progressAt } from './core.js';
+import { parseNames, randomBelow, shuffle, finishTime, progressAt, pondY } from './core.js';
 
 test('validates participant count and duplicate names', () => {
   assert.match(parseNames('Satu').error, /setidaknya 2/);
@@ -36,4 +36,18 @@ test('every runner crosses in rank order by the selected duration', () => {
       if (rank) assert.ok(times[rank] > times[rank - 1]);
     }
   }
+});
+
+test('pond positions remain bounded with up to 50 overlapping swimmers', () => {
+  for (const count of [2, 8, 50]) {
+    for (let index = 0; index < count; index++) {
+      for (const elapsed of [0, 3, 10, 60]) {
+        const position = pondY(index, count, elapsed, index);
+        assert.ok(position >= 0 && position <= 1);
+      }
+    }
+  }
+  assert.notEqual(pondY(0, 50, 0, 0), pondY(0, 50, 1, 0));
+  assert.equal(pondY(0, 50, 0, 0), pondY(8, 50, 0, 0));
+  assert.ok(Math.abs(progressAt(5, 10, 0) - progressAt(5, 10, Math.PI / 2)) > 0.1);
 });
